@@ -66,18 +66,20 @@ produced the inline bundle are **not** in this repository, so the bundle cannot
 currently be rebuilt or the libraries updated from source. Recovering or
 recreating that build setup is the main follow-up.
 
-## Licensing — not yet decided
+## License
 
-**This repository has no `LICENSE` file yet, which means it is
-all-rights-reserved by default.** That is deliberate, not an oversight.
+DustPort is released under the **MIT License** — see [`LICENSE`](LICENSE).
 
-The portfolio licensing review (THE-6) was completed as a recommendation set
-awaiting board approval, and it predates this repository, so DustPort has no
-license decision of its own yet.
+This was approved by the board on 2026-11-30, following the portfolio licensing
+review (THE-6). MIT matches the small single-file web-tool tier in that review,
+and every bundled dependency is already MIT, so nothing narrows the choice.
 
-**Recommendation for the board: MIT**, for consistency with the small
-single-file web-tool tier in that review (EasyQR, ReferenceMapper, ChromaCross
-are all recommended MIT) and because every bundled dependency is already MIT, so
-there is no copyleft or compatibility constraint narrowing the choice.
+The copyright holder (`Troy Dontigney`) follows the existing convention in
+`Clarity/NOTICE` and `Lattice/LICENSE`. THE-6 raised holder identity — personal
+name vs. `The Starving Martian` — as a separate open board question that depends
+on whether the company is a registered entity or a trading name; it is unsettled
+across the portfolio, and changing it here is a one-line edit.
 
-The Release Engineer adds the `LICENSE` file once the board decides.
+The MIT grant covers DustPort's own code. The bundled third-party libraries
+remain under their own MIT terms, recorded in
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
