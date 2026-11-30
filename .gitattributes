@@ -1,0 +1,7 @@
+# index.html is a rescued, byte-exact capture of the deployed file and its
+# SHA-256 is recorded in README.md. Disable line-ending normalisation so any
+# clone reproduces those exact bytes regardless of the user's core.autocrlf.
+index.html -text
+
+# Markdown docs are normal text and may be normalised.
+*.md text
