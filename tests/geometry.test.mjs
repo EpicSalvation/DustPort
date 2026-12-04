@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import jscadModeling from '@jscad/modeling';
 import stlSerializer from '@jscad/stl-serializer';
 import { buildAdapterGeometry, buildAdapterWithLabels, computeEndRadii } from '../src/geometry.js';
-import { formatDiameterMM, planCollarLabels } from '../src/deboss.js';
+import { formatDiameter, formatDiameterMM, planCollarLabels } from '../src/deboss.js';
 import { buildGlyph2D, GLYPHS } from '../src/font.js';
 
 const { geometries, measurements, extrusions } = jscadModeling;
@@ -210,4 +210,140 @@ test('formatDiameterMM always formats to 1 decimal place', () => {
   assert.equal(formatDiameterMM(63.5), '63.5');
   assert.equal(formatDiameterMM(2.5 * 25.4), '63.5');
   assert.equal(formatDiameterMM(4 * 25.4), '101.6');
+});
+
+test('formatDiameter formats in mm or inches according to selected unit', () => {
+  assert.equal(formatDiameter(63.5), '63.5');
+  assert.equal(formatDiameter(63.5, 'mm'), '63.5');
+  assert.equal(formatDiameter(101.6, 'mm'), '101.6');
+
+  assert.equal(formatDiameter(63.5, 'in'), '2.50"');
+  assert.equal(formatDiameter(101.6, 'in'), '4.00"');
+  assert.equal(formatDiameter(57.5, 'in'), '2.26"');
+  assert.equal(formatDiameter(95.6, 'in'), '3.76"');
+  assert.equal(formatDiameter(1.25 * 25.4, 'in'), '1.25"');
+});
+
+test('inch mode engraves diameters in inches and differs from mm mode on the same geometry', () => {
+  const rA = computeEndRadii(63.5, 'internal', 3); // 2.50" OD, 2.26" ID
+  const rB = computeEndRadii(101.6, 'internal', 3); // 4.00" OD, 3.76" ID
+  const base = buildAdapterGeometry(rA.outerR, rA.innerR, rB.outerR, rB.innerR, 15, 40, 64);
+
+  const resMM = buildAdapterWithLabels(rA.outerR, rA.innerR, rB.outerR, rB.innerR, 15, 40, 64, {
+    debossID: true,
+    debossOD: true,
+    unit: 'mm',
+  });
+  const resIN = buildAdapterWithLabels(rA.outerR, rA.innerR, rB.outerR, rB.innerR, 15, 40, 64, {
+    debossID: true,
+    debossOD: true,
+    unit: 'in',
+  });
+
+  assert.deepEqual(
+    resMM.plans.a.placements.map((p) => p.text),
+    ['ID 57.5', 'OD 63.5']
+  );
+  assert.deepEqual(
+    resMM.plans.b.placements.map((p) => p.text),
+    ['ID 95.6', 'OD 101.6']
+  );
+
+  assert.equal(resIN.plans.a.layout, 'stacked');
+  assert.equal(resIN.plans.b.layout, 'stacked');
+  assert.deepEqual(
+    resIN.plans.a.placements.map((p) => p.text),
+    ['ID 2.26"', 'OD 2.50"']
+  );
+  assert.deepEqual(
+    resIN.plans.b.placements.map((p) => p.text),
+    ['ID 3.76"', 'OD 4.00"']
+  );
+  assert.deepEqual(resIN.notes, []);
+
+  // Debossed inch geometry is recessed without protruding and differs from mm geometry
+  const baseVol = measureVolume(base);
+  const inVol = measureVolume(resIN.geom);
+  assert.ok(inVol < baseVol - 20, `expected recessed volume < base (${inVol} vs ${baseVol})`);
+
+  const baseBox = measureBoundingBox(base);
+  const inBox = measureBoundingBox(resIN.geom);
+  for (let i = 0; i < 3; i++) {
+    assert.ok(Math.abs(inBox[0][i] - baseBox[0][i]) < 0.05);
+    assert.ok(Math.abs(inBox[1][i] - baseBox[1][i]) < 0.05);
+  }
+  assert.ok(!toStlBuffer(resMM.geom).equals(toStlBuffer(resIN.geom)), 'mm and in labeled STLs must differ');
+
+  // Unlabeled geometry stays byte-identical regardless of unit mode
+  const offIN = buildAdapterWithLabels(rA.outerR, rA.innerR, rB.outerR, rB.innerR, 15, 40, 64, {
+    debossID: false,
+    debossOD: false,
+    unit: 'in',
+  });
+  assert.ok(toStlBuffer(base).equals(toStlBuffer(offIN.geom)), 'unlabeled STL must stay byte-identical in inch mode');
+});
+
+test('inch mode supports mixed Internal/External, independent ID/OD checkboxes, and unit-aware degradation notes', () => {
+  const rA = computeEndRadii(1.25 * 25.4, 'internal', 0.125 * 25.4); // 1.25" OD, 1.00" ID
+  const rB = computeEndRadii(2.0 * 25.4, 'external', 0.125 * 25.4);  // 2.00" ID, 2.25" OD
+
+  const idOnly = buildAdapterWithLabels(rA.outerR, rA.innerR, rB.outerR, rB.innerR, 15, 30, 48, {
+    debossID: true,
+    debossOD: false,
+    unit: 'in',
+  });
+  assert.deepEqual(idOnly.plans.a.placements.map((p) => p.text), ['ID 1.00"']);
+  assert.deepEqual(idOnly.plans.b.placements.map((p) => p.text), ['ID 2.00"']);
+
+  const odOnly = buildAdapterWithLabels(rA.outerR, rA.innerR, rB.outerR, rB.innerR, 15, 30, 48, {
+    debossID: false,
+    debossOD: true,
+    unit: 'in',
+  });
+  assert.deepEqual(odOnly.plans.a.placements.map((p) => p.text), ['OD 1.25"']);
+  assert.deepEqual(odOnly.plans.b.placements.map((p) => p.text), ['OD 2.25"']);
+
+  // Short collar splits ID/OD to opposite sides while preserving inch labels
+  const oppPlan = planCollarLabels({
+    endLabel: 'Machine port',
+    outerR: 31.75,
+    innerR: 28.575,
+    collarLen: 8,
+    zStart: 0,
+    debossID: true,
+    debossOD: true,
+    unit: 'in',
+  });
+  assert.equal(oppPlan.layout, 'opposite');
+  assert.deepEqual(
+    oppPlan.placements.map((p) => p.text),
+    ['ID 2.25"', 'OD 2.50"']
+  );
+
+  // Skip notes report measurements in inches when unit is 'in'
+  const shortPlan = planCollarLabels({
+    endLabel: 'Machine port',
+    outerR: 30,
+    innerR: 27,
+    collarLen: 3,
+    zStart: 0,
+    debossID: true,
+    debossOD: false,
+    unit: 'in',
+  });
+  assert.equal(shortPlan.status, 'skipped');
+  assert.match(shortPlan.note, /0\.12 in/);
+
+  const thinPlan = planCollarLabels({
+    endLabel: 'Hose end',
+    outerR: 30,
+    innerR: 29.5,
+    collarLen: 15,
+    zStart: 55,
+    debossID: true,
+    debossOD: true,
+    unit: 'in',
+  });
+  assert.equal(thinPlan.status, 'skipped');
+  assert.match(thinPlan.note, /0\.02 in/);
 });

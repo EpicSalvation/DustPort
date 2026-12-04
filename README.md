@@ -2,7 +2,7 @@
 
 A single-file, browser-based generator for 3D-printable dust collection adapters.
 Enter the two port diameters and a fit mode for each end, optionally deboss the
-true millimetre diameters onto each collar, preview the solid in 3D, and export
+inner/outer diameters onto each collar, preview the solid in 3D, and export
 a binary STL ready to slice.
 
 Open `index.html` in a browser to use it immediately — no server or runtime
@@ -15,26 +15,28 @@ build step required.
   - **External** — the port slides *into* the adapter, so the adapter's inner wall is sized to the port's outer diameter.
 - The solid is three sections: collar A (straight) + taper (frustum) + collar B (straight).
 - All geometry is computed in millimetres. STL is a unitless format and slicers
-  universally interpret it as mm. The mm/in toggle converts the **displayed input
-  values only** — it does not change the exported geometry.
+  universally interpret it as mm. The mm/in toggle converts the displayed input
+  values and sets the unit used for debossed diameter labels — it does not
+  change the adapter's physical dimensions.
 
 ### Optional debossed diameter labels
 
 Under **Diameter labels**, two independent checkboxes (both off by default) let
 you engrave each collar's dimensions directly into the printed part:
 
-- **Deboss internal diameter (ID)** — recesses each end's true inner bore
-  diameter (e.g. `ID 57.5`) into its collar.
-- **Deboss external diameter (OD)** — recesses each end's true outer wall
-  diameter (e.g. `OD 63.5`) into its collar.
+- **Deboss internal diameter (ID)** — recesses each end's inner bore diameter
+  (e.g. `ID 57.5` in mm mode, `ID 2.26"` in inch mode) into its collar.
+- **Deboss external diameter (OD)** — recesses each end's outer wall diameter
+  (e.g. `OD 63.5` in mm mode, `OD 2.50"` in inch mode) into its collar.
 
 Details:
 
 - Labels are always recessed (debossed) into the outer collar surface so they
   never protrude past the outer diameter or interfere with internal slip fits.
-- Values are always formatted in true millimetres to 1 decimal place (e.g.
-  `32.0`), independent of the UI's mm/in display toggle, so caliper checks match
-  what is printed.
+- Values match whichever unit is selected by the page's `mm`/`in` toggle:
+  millimetres to 1 decimal place (`32.0`, `63.5`) when `mm` is selected, or
+  inches to 2 decimal places with an inch mark (`1.25"`, `2.50"`) when `in` is
+  selected. Switching the toggle and regenerating updates the engraved labels.
 - Text is generated with a lightweight geometric single-stroke font (`src/font.js`)
   whose strokes are expanded into convex 2D capsules, extruded per glyph onto
   tangent planes around each collar with sagitta compensation (`src/deboss.js`),

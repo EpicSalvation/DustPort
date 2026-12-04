@@ -28,11 +28,32 @@ const STACKED_ROW_OFFSET_FACTOR = 0.77; // distance from collar mid-Z to each st
 const MAX_FRONT_ARC_RAD = Math.PI * 0.85; // ~153 deg max wrap on front face
 const MAX_OPPOSITE_ARC_RAD = Math.PI * 0.75; // ~135 deg each side (>= 45 deg clearance)
 
+export const MM_PER_INCH = 25.4;
+
 /**
  * Format a true millimetre diameter to 1 decimal place (e.g. "32.0", "63.5").
  */
 export function formatDiameterMM(mm) {
   return mm.toFixed(1);
+}
+
+/**
+ * Format a diameter in the requested display unit:
+ * - "mm": 1 decimal place (e.g. "57.5", "63.5")
+ * - "in": 2 decimal places with inch mark (e.g. '2.26"', '2.50"')
+ */
+export function formatDiameter(mm, unit = 'mm') {
+  if (unit === 'in') {
+    return `${(mm / MM_PER_INCH).toFixed(2)}"`;
+  }
+  return formatDiameterMM(mm);
+}
+
+function formatMeasure(mm, unit = 'mm') {
+  if (unit === 'in') {
+    return `${(mm / MM_PER_INCH).toFixed(2)} in`;
+  }
+  return `${mm.toFixed(1)} mm`;
 }
 
 /**
@@ -85,11 +106,12 @@ export function planCollarLabels({
   zStart,
   debossID,
   debossOD,
+  unit = 'mm',
   centerAngle = FRONT_CENTER_ANGLE,
 }) {
   const lines = [];
-  if (debossID) lines.push(`ID ${formatDiameterMM(innerR * 2)}`);
-  if (debossOD) lines.push(`OD ${formatDiameterMM(outerR * 2)}`);
+  if (debossID) lines.push(`ID ${formatDiameter(innerR * 2, unit)}`);
+  if (debossOD) lines.push(`OD ${formatDiameter(outerR * 2, unit)}`);
 
   if (lines.length === 0) {
     return { status: 'none', layout: 'none', placements: [], note: null };
@@ -102,7 +124,7 @@ export function planCollarLabels({
       status: 'skipped',
       layout: 'none',
       placements: [],
-      note: `${endLabel}: skipped labels (wall ${wall.toFixed(1)} mm is too thin to deboss safely).`,
+      note: `${endLabel}: skipped labels (wall ${formatMeasure(wall, unit)} is too thin to deboss safely).`,
     };
   }
 
@@ -123,8 +145,8 @@ export function planCollarLabels({
     if (capHeight < MIN_CAP_HEIGHT) {
       const reason =
         capFromH < MIN_CAP_HEIGHT
-          ? `collar length (${collarLen.toFixed(1)} mm) is too short`
-          : `diameter (${(outerR * 2).toFixed(1)} mm) is too narrow`;
+          ? `collar length (${formatMeasure(collarLen, unit)}) is too short`
+          : `diameter (${formatMeasure(outerR * 2, unit)}) is too narrow`;
       return {
         status: 'skipped',
         layout: 'none',
@@ -192,8 +214,8 @@ export function planCollarLabels({
 
   const reason =
     oppFromH < MIN_CAP_HEIGHT
-      ? `collar length (${collarLen.toFixed(1)} mm) is too short`
-      : `diameter (${(outerR * 2).toFixed(1)} mm) is too narrow`;
+      ? `collar length (${formatMeasure(collarLen, unit)}) is too short`
+      : `diameter (${formatMeasure(outerR * 2, unit)}) is too narrow`;
   return {
     status: 'skipped',
     layout: 'none',

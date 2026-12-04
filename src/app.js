@@ -1,4 +1,5 @@
 import stlSerializer from '@jscad/stl-serializer';
+import { MM_PER_INCH } from './deboss.js';
 import { buildAdapterWithLabels, computeEndRadii } from './geometry.js';
 import { createPreview } from './preview.js';
 
@@ -34,6 +35,7 @@ const spinner = document.getElementById('spinner');
 const emptyEl = document.getElementById('empty-state');
 const hintEl = document.getElementById('preview-hint');
 const labelNoteEl = document.getElementById('label-note');
+const labelHintEl = document.getElementById('label-hint');
 
 const canvas = document.getElementById('preview-canvas');
 const previewArea = document.querySelector('.preview-area');
@@ -43,8 +45,7 @@ const preview = createPreview(canvas, previewArea);
 window.__dustportPreview = preview;
 
 // ── Unit system ───────────────────────────────────────────────────────────────
-// Geometry always in mm. Toggle converts displayed input values only.
-const MM_PER_INCH = 25.4;
+// Geometry always in mm. Toggle controls displayed input values and debossed label units.
 
 function currentUnit() {
   return document.querySelector('input[name="units"]:checked').value;
@@ -80,6 +81,14 @@ function switchUnits(oldUnit, newUnit) {
   for (let j = 0; j < labels.length; j++) {
     labels[j].textContent = newUnit;
   }
+  updateLabelHint(newUnit);
+}
+
+function updateLabelHint(unit) {
+  labelHintEl.innerHTML =
+    unit === 'in'
+      ? 'Recesses each end&rsquo;s diameter in inches (e.g. <strong>ID 2.26&quot;</strong>, <strong>OD 2.50&quot;</strong>) into its collar, matching the selected unit.'
+      : 'Recesses each end&rsquo;s diameter in mm (e.g. <strong>ID 57.5</strong>, <strong>OD 63.5</strong>) into its collar, matching the selected unit.';
 }
 
 const savedUnit = localStorage.getItem('unit') || 'mm';
@@ -172,7 +181,7 @@ btnGen.addEventListener('click', () => {
         p.collar,
         p.taper,
         p.segments,
-        { debossID: p.debossID, debossOD: p.debossOD }
+        { debossID: p.debossID, debossOD: p.debossOD, unit: p.unit }
       );
       currentGeom = result.geom;
       setLabelNotes(result.notes);

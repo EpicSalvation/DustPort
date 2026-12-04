@@ -24,7 +24,7 @@
     All geometry is in mm. STL is unitless; slicers universally assume mm.
 
   Unit toggle:
-    mm/in toggle converts input display values only. All geometry always in mm.
+    mm/in toggle controls input display values and debossed label units. All geometry always in mm.
 -->
 <style>
 /* __STYLES__ */
@@ -141,7 +141,7 @@
           <span class="check-box" aria-hidden="true"></span>
           <span>Deboss external diameter (OD)</span>
         </label>
-        <div class="hint">Recesses each end&rsquo;s true diameter in mm (e.g. <strong>ID 57.5</strong>, <strong>OD 63.5</strong>) into its collar, independent of the mm/in toggle.</div>
+        <div class="hint" id="label-hint">Recesses each end&rsquo;s diameter in mm (e.g. <strong>ID 57.5</strong>, <strong>OD 63.5</strong>) into its collar, matching the selected unit.</div>
         <div class="label-note" id="label-note" hidden></div>
       </div>
     </div>
