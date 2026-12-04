@@ -1,10 +1,12 @@
 # DustPort — Dust Port Adapter Generator
 
 A single-file, browser-based generator for 3D-printable dust collection adapters.
-Enter the two port diameters and a fit mode for each end, preview the solid in 3D,
-and export a binary STL ready to slice.
+Enter the two port diameters and a fit mode for each end, optionally deboss the
+true millimetre diameters onto each collar, preview the solid in 3D, and export
+a binary STL ready to slice.
 
-Open `index.html` in a browser. There is no build step and no server.
+Open `index.html` in a browser to use it immediately — no server or runtime
+build step required.
 
 ## How it works
 
@@ -16,16 +18,67 @@ Open `index.html` in a browser. There is no build step and no server.
   universally interpret it as mm. The mm/in toggle converts the **displayed input
   values only** — it does not change the exported geometry.
 
+### Optional debossed diameter labels
+
+Under **Diameter labels**, two independent checkboxes (both off by default) let
+you engrave each collar's dimensions directly into the printed part:
+
+- **Deboss internal diameter (ID)** — recesses each end's true inner bore
+  diameter (e.g. `ID 57.5`) into its collar.
+- **Deboss external diameter (OD)** — recesses each end's true outer wall
+  diameter (e.g. `OD 63.5`) into its collar.
+
+Details:
+
+- Labels are always recessed (debossed) into the outer collar surface so they
+  never protrude past the outer diameter or interfere with internal slip fits.
+- Values are always formatted in true millimetres to 1 decimal place (e.g.
+  `32.0`), independent of the UI's mm/in display toggle, so caliper checks match
+  what is printed.
+- Text is generated with a lightweight geometric single-stroke font (`src/font.js`)
+  whose strokes are expanded into convex 2D capsules, extruded per glyph onto
+  tangent planes around each collar with sagitta compensation (`src/deboss.js`),
+  and CSG-subtracted per collar (`src/geometry.js`).
+- Short, narrow, or thin-walled collars degrade gracefully: text shrinks to fit
+  the circumference, stacked `ID`/`OD` labels split onto opposite sides (180°
+  apart) when a collar is too short to stack both legibly, and collars that are
+  too short, narrow, or thin-walled to engrave safely skip labeling with an
+  explanatory note in the UI.
+- With both checkboxes off, the output is byte-identical to the unlabeled
+  baseline geometry.
+
+## Building from source
+
+`index.html` is a self-contained single-file bundle generated from `src/` with
+`esbuild`:
+
+```bash
+npm install
+npm run build   # bundles src/ into index.html
+npm test        # runs unit tests against the geometry and deboss modules
+```
+
+Source layout:
+
+- `src/template.html` — HTML layout and controls
+- `src/styles.css` — styling
+- `src/app.js` — UI wiring, unit conversion, validation, and STL download
+- `src/geometry.js` — JSCAD adapter geometry and per-collar deboss assembly
+- `src/deboss.js` — collar label layout planning, graceful degradation, and 3D glyph cutters
+- `src/font.js` — geometric single-stroke technical font for FDM-legible debossing
+- `src/preview.js` — Three.js r128 WebGL preview with manual orbit and pinch-zoom controls
+- `build.mjs` — esbuild pipeline that inlines CSS and minified JS into `index.html`
+
 ## Bundled libraries
 
 All libraries are compiled inline with esbuild, so there are no external script
 loads to fail:
 
-| Library | Role |
-|---|---|
-| `@jscad/modeling` | CSG geometry kernel (cylinder, union, subtract, translate) |
-| `@jscad/stl-serializer` | Binary STL export |
-| Three.js r128 | WebGL preview with manual orbit and pinch-zoom controls |
+| Library | Version | Role |
+|---|---|---|
+| `@jscad/modeling` | `2.13.0` | CSG geometry kernel (cylinderElliptic, union, subtract, extrudeLinear, hull, transforms) |
+| `@jscad/stl-serializer` | `2.1.23` | Binary STL export |
+| `three` | `0.128.0` (r128) | WebGL preview with manual orbit and pinch-zoom controls |
 
 See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) for their licenses.
 
@@ -50,9 +103,9 @@ STL files are generated in the browser and saved locally.
 
 ## Provenance
 
-This repository is a **rescue**. The tool existed only as a deployed file on the
-web host and on the owner's laptop, with no version control. The initial commit
-is the deployed file captured verbatim:
+This repository began as a **rescue**. The tool originally existed only as a
+deployed single file on the web host and on the owner's laptop, with no version
+control. The initial commit captured that deployed file verbatim as a baseline:
 
 - Source: `https://thestarvingmartian.com/DustPort/`
 - Retrieved: 2026-11-30
@@ -60,11 +113,10 @@ is the deployed file captured verbatim:
 - Size: 979,073 bytes
 - SHA-256: `9c4fed2275c11d2bebfe08bb00bab2986dfd174b2686542a3f9ec9bb4b414f3e`
 
-The initial commit is byte-identical to what was live, so it is a true baseline.
-No original source or build configuration was recovered — the esbuild inputs that
-produced the inline bundle are **not** in this repository, so the bundle cannot
-currently be rebuilt or the libraries updated from source. Recovering or
-recreating that build setup is the main follow-up.
+The modular source (`src/`) and esbuild pipeline (`build.mjs`) were later
+recreated from that baseline and verified to produce byte-for-byte identical
+binary STL output when label options are off, restoring a reproducible build
+workflow for ongoing maintenance and feature work.
 
 ## License
 

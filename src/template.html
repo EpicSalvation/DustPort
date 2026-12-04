@@ -128,6 +128,24 @@
       </div>
     </div>
 
+    <div>
+      <div class="section-label">Diameter labels</div>
+      <div class="shared-card label-card">
+        <label class="check-row" for="deboss-id">
+          <input type="checkbox" id="deboss-id">
+          <span class="check-box" aria-hidden="true"></span>
+          <span>Deboss internal diameter (ID)</span>
+        </label>
+        <label class="check-row" for="deboss-od">
+          <input type="checkbox" id="deboss-od">
+          <span class="check-box" aria-hidden="true"></span>
+          <span>Deboss external diameter (OD)</span>
+        </label>
+        <div class="hint">Recesses each end&rsquo;s true diameter in mm (e.g. <strong>ID 57.5</strong>, <strong>OD 63.5</strong>) into its collar, independent of the mm/in toggle.</div>
+        <div class="label-note" id="label-note" hidden></div>
+      </div>
+    </div>
+
     <div class="actions">
       <div class="status-bar" id="status">Initializing&hellip;</div>
       <button class="btn-generate" id="btn-gen" disabled>&#9654; Generate Preview</button>

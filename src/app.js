@@ -1,5 +1,5 @@
 import stlSerializer from '@jscad/stl-serializer';
-import { buildAdapterGeometry, computeEndRadii } from './geometry.js';
+import { buildAdapterWithLabels, computeEndRadii } from './geometry.js';
 import { createPreview } from './preview.js';
 
 const { serialize } = stlSerializer;
@@ -33,6 +33,7 @@ const btnDl = document.getElementById('btn-dl');
 const spinner = document.getElementById('spinner');
 const emptyEl = document.getElementById('empty-state');
 const hintEl = document.getElementById('preview-hint');
+const labelNoteEl = document.getElementById('label-note');
 
 const canvas = document.getElementById('preview-canvas');
 const previewArea = document.querySelector('.preview-area');
@@ -101,6 +102,16 @@ function setStatus(msg, cls) {
   statusEl.className = 'status-bar ' + (cls || '');
 }
 
+function setLabelNotes(notes) {
+  if (!notes || notes.length === 0) {
+    labelNoteEl.textContent = '';
+    labelNoteEl.hidden = true;
+  } else {
+    labelNoteEl.textContent = notes.join('\n');
+    labelNoteEl.hidden = false;
+  }
+}
+
 function getInputsMM() {
   const unit = currentUnit();
   const k = unit === 'in' ? MM_PER_INCH : 1;
@@ -113,6 +124,8 @@ function getInputsMM() {
     collar: parseFloat(document.getElementById('collar').value) * k,
     taper: parseFloat(document.getElementById('taper').value) * k,
     segments: parseInt(document.getElementById('segments').value, 10),
+    debossID: document.getElementById('deboss-id').checked,
+    debossOD: document.getElementById('deboss-od').checked,
     dA_d: parseFloat(document.getElementById('diam-a').value),
     dB_d: parseFloat(document.getElementById('diam-b').value),
     unit,
@@ -142,6 +155,7 @@ btnGen.addEventListener('click', () => {
 
   spinner.style.display = 'flex';
   setStatus('Building geometry\u2026');
+  setLabelNotes([]);
   btnDl.disabled = true;
 
   // One-frame yield so the spinner paints before CSG blocks the thread
@@ -150,15 +164,18 @@ btnGen.addEventListener('click', () => {
       const rA = computeEndRadii(p.diamA, p.fitA, p.wall);
       const rB = computeEndRadii(p.diamB, p.fitB, p.wall);
 
-      currentGeom = buildAdapterGeometry(
+      const result = buildAdapterWithLabels(
         rA.outerR,
         rA.innerR,
         rB.outerR,
         rB.innerR,
         p.collar,
         p.taper,
-        p.segments
+        p.segments,
+        { debossID: p.debossID, debossOD: p.debossOD }
       );
+      currentGeom = result.geom;
+      setLabelNotes(result.notes);
 
       preview.setGeometry(currentGeom, p.collar * 2 + p.taper);
 

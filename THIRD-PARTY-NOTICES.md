@@ -1,13 +1,13 @@
 # Third-Party Notices
 
 `index.html` is a single self-contained file with three third-party JavaScript
-libraries compiled inline via esbuild. All three are MIT licensed, whose terms
-require that the copyright notice and permission notice be retained in copies
-and substantial portions of the software.
+libraries compiled inline via esbuild (`build.mjs`). All three are MIT licensed,
+whose terms require that the copyright notice and permission notice be retained
+in copies and substantial portions of the software.
 
-The esbuild bundle banner inside `index.html` retained **only** the Three.js
-notice; the two JSCAD notices were dropped during bundling. This file restores
-them so the distributed file carries complete attribution.
+The esbuild bundle banner in `build.mjs` retains attribution notices for all
+three bundled libraries, and this file records their exact pinned versions and
+full MIT license text.
 
 Licenses verified against the npm registry and upstream repositories on
 2026-11-30.
@@ -17,17 +17,15 @@ Licenses verified against the npm registry and upstream repositories on
 ## Three.js
 
 - Used for: WebGL preview, manual orbit and pinch-zoom controls
-- Version bundled: **r128** (the string `r128` appears in the bundle)
+- Version bundled: **0.128.0 (r128)**
 - Upstream: https://github.com/mrdoob/three.js
 - License: **MIT** (`SPDX-License-Identifier: MIT`)
-- Notice carried in the bundle banner: `Copyright 2010-2021 Three.js Authors`
+- Notice: `Copyright 2010-2021 Three.js Authors`
 
 ## @jscad/modeling
 
-- Used for: CSG geometry kernel (cylinder, union, subtract, translate)
-- Version bundled: **not recorded in the bundle** — no version string survived
-  minification. The build inputs were not recovered with this file, so the exact
-  version is unverified; it is a 2.x release.
+- Used for: CSG geometry kernel (cylinderElliptic, union, subtract, extrudeLinear, hull, transforms)
+- Version bundled: **2.13.0**
 - Upstream: https://github.com/jscad/OpenJSCAD.org (`packages/modeling`)
 - License: **MIT**
 - Upstream notice: `Copyright (c) 2017-2024 JSCAD Organization`
@@ -35,16 +33,10 @@ Licenses verified against the npm registry and upstream repositories on
 ## @jscad/stl-serializer
 
 - Used for: binary STL export
-- Version bundled: **not recorded in the bundle** (same caveat as above); a 2.x release.
+- Version bundled: **2.1.23**
 - Upstream: https://github.com/jscad/OpenJSCAD.org (`packages/io/stl-serializer`)
 - License: **MIT**
 - Upstream notice: `Copyright (c) 2017-2024 JSCAD Organization`
-
-> Note on the JSCAD copyright years: `2017-2024` is the range in the current
-> upstream `LICENSE`. The version actually bundled here predates that, so the
-> range in effect for the bundled code is narrower. The attribution is recorded
-> as upstream states it today; pin the exact versions if the build inputs are
-> ever recovered.
 
 ---
 
