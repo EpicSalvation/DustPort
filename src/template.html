@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dust Port Adapter Generator</title>
+<!--
+  DUST COLLECTION ADAPTER GENERATOR
+  ==================================
+  Single self-contained HTML file — no CDN, no internet required after download.
+  All libraries (Three.js, @jscad/modeling, @jscad/stl-serializer) are bundled
+  inline via esbuild so there are no external script loads to fail.
+
+  Architecture:
+    - @jscad/modeling    CSG geometry kernel (cylinderElliptic, union, subtract, translate)
+    - @jscad/stl-serializer  binary STL export
+    - Three.js r128      WebGL preview with manual orbit + pinch-zoom controls
+
+  Geometry:
+    Each end has a diameter and a fit mode:
+      Internal: adapter nose slides INSIDE port  → adapter outer = port bore
+      External: port slides INTO adapter         → adapter inner = port outer diameter
+    Three sections: collar A (straight) + taper (frustum) + collar B (straight)
+    All geometry is in mm. STL is unitless; slicers universally assume mm.
+
+  Unit toggle:
+    mm/in toggle converts input display values only. All geometry always in mm.
+-->
+<style>
+/* __STYLES__ */
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Dust Port Adapter</h1>
+  <span class="subtitle">offline STL generator</span>
+
+  <div class="header-controls">
+    <div class="font-size-ctrl">
+      <button id="font-dn" title="Decrease font size">A&#8211;</button>
+      <div class="divider"></div>
+      <button id="font-up" title="Increase font size">A+</button>
+    </div>
+    <div class="unit-toggle">
+      <input type="radio" name="units" id="unit-mm" value="mm" checked>
+      <label for="unit-mm">mm</label>
+      <input type="radio" name="units" id="unit-in" value="in">
+      <label for="unit-in">in</label>
+    </div>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="panel">
+
+    <div>
+      <div class="section-label">Adapter For</div>
+      <div class="end-card">
+        <div class="field">
+          <label>Tool / Machine</label>
+          <input type="text" id="adapter-for" placeholder="e.g. Table Saw" style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:1rem;padding:6px 8px;border-radius:var(--radius);">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Machine dust port</div>
+      <div class="end-card">
+        <div class="field">
+          <label>Measured diameter (<span class="unit-label">mm</span>)</label>
+          <input type="number" id="diam-a" value="63.5" min="0.2" max="300" step="0.1">
+          <div class="hint">Measure the existing machine port &mdash; not the adapter.</div>
+        </div>
+        <div class="field">
+          <label>Fit</label>
+          <div class="toggle-row">
+            <input type="radio" name="fit-a" id="fit-a-int" value="internal" checked>
+            <label for="fit-a-int">Adapter fits inside</label>
+            <input type="radio" name="fit-a" id="fit-a-ext" value="external">
+            <label for="fit-a-ext">Adapter fits over</label>
+          </div>
+          <div class="hint" id="hint-a">Adapter slides <strong>inside</strong> the port &mdash; the diameter above is the port&rsquo;s inner bore.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Hose end</div>
+      <div class="end-card">
+        <div class="field">
+          <label>Measured diameter (<span class="unit-label">mm</span>)</label>
+          <input type="number" id="diam-b" value="101.6" min="0.2" max="300" step="0.1">
+          <div class="hint">Measure the existing hose end &mdash; not the adapter.</div>
+        </div>
+        <div class="field">
+          <label>Fit</label>
+          <div class="toggle-row">
+            <input type="radio" name="fit-b" id="fit-b-int" value="internal" checked>
+            <label for="fit-b-int">Adapter fits inside</label>
+            <input type="radio" name="fit-b" id="fit-b-ext" value="external">
+            <label for="fit-b-ext">Adapter fits over</label>
+          </div>
+          <div class="hint" id="hint-b">Adapter slides <strong>inside</strong> the hose &mdash; the diameter above is the hose&rsquo;s inner bore.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Geometry</div>
+      <div class="shared-card">
+        <div class="field">
+          <label>Wall thickness (<span class="unit-label">mm</span>)</label>
+          <input type="number" id="wall" value="3" min="0.5" max="25" step="0.1">
+        </div>
+        <div class="field">
+          <label>Collar length (<span class="unit-label">mm</span>)</label>
+          <input type="number" id="collar" value="15" min="1" max="150" step="0.5">
+        </div>
+        <div class="field">
+          <label>Taper length (<span class="unit-label">mm</span>)</label>
+          <input type="number" id="taper" value="40" min="1" max="500" step="0.5">
+        </div>
+        <div class="field">
+          <label>Segments (smoothness)</label>
+          <input type="number" id="segments" value="64" min="12" max="128" step="4">
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <div class="status-bar" id="status">Initializing&hellip;</div>
+      <button class="btn-generate" id="btn-gen" disabled>&#9654; Generate Preview</button>
+      <button class="btn-download" id="btn-dl" disabled>&#11015; Download STL</button>
+    </div>
+
+  </aside>
+
+  <div class="preview-area">
+    <canvas id="preview-canvas"></canvas>
+    <div class="preview-empty" id="empty-state">
+      <svg width="72" height="72" viewBox="0 0 80 80" fill="none">
+        <ellipse cx="40" cy="15" rx="30" ry="8" stroke="#c8cdd4" stroke-width="2"/>
+        <ellipse cx="40" cy="65" rx="16" ry="5" stroke="#c8cdd4" stroke-width="2"/>
+        <line x1="10" y1="15" x2="24" y2="60" stroke="#c8cdd4" stroke-width="2"/>
+        <line x1="70" y1="15" x2="56" y2="60" stroke="#c8cdd4" stroke-width="2"/>
+      </svg>
+      <p>Configure ports and click Generate</p>
+    </div>
+    <div class="preview-hint" id="preview-hint">drag to rotate &middot; scroll / pinch to zoom</div>
+    <div class="spinner-overlay" id="spinner"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- ALL LIBRARIES AND APP BUNDLED INLINE — no network requests required -->
+<script>
+/* __BUNDLE__ */
+</script>
+
+</body>
+</html>
