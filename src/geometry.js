@@ -62,7 +62,7 @@ export function buildAdapterWithLabels(
   collarLen,
   taperLen,
   segs,
-  { debossID = false, debossOD = false } = {}
+  { debossID = false, debossOD = false, unit = 'mm' } = {}
 ) {
   if (!debossID && !debossOD) {
     const geom = buildAdapterGeometry(outerA, innerA, outerB, innerB, collarLen, taperLen, segs);
@@ -84,6 +84,7 @@ export function buildAdapterWithLabels(
     zStart: 0,
     debossID,
     debossOD,
+    unit,
   });
 
   const planB = planCollarLabels({
@@ -94,6 +95,7 @@ export function buildAdapterWithLabels(
     zStart: collarLen + taperLen,
     debossID,
     debossOD,
+    unit,
   });
 
   const notes = [planA.note, planB.note].filter(Boolean);
